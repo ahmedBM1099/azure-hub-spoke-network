@@ -2,9 +2,7 @@
 
 A hub-and-spoke network for Azure, written in Terraform, for a fictional company (Contoso) that is moving its applications from a small datacenter to Azure. The hub holds the shared services: Azure Firewall Basic as the single path for workload traffic to and from the internet, Azure Bastion for admin access, and a gateway subnet kept free for a future site-to-site VPN. One spoke hosts a three-tier application (web, app, data) and a subnet for private endpoints; the other spoke is reserved for an AKS cluster. Workload subnets have no default internet access, each spoke sends its internet-bound traffic to the firewall, network security groups separate the tiers, the storage account is reachable only through a private endpoint, and the firewall's logs go to a Log Analytics workspace.
 
-> Personal lab project, being built step by step in a sandbox subscription; the Terraform is validated offline (terraform validate), not applied as a whole.
->
-> In the sandbox, Azure Firewall and Bastion go only as far as the portal's validation step (Review + create, then "Validation passed"); they are not deployed, because they are slow to deploy and billed by the hour.
+> Personal project: the design, the Terraform and the documentation. The Terraform passes `terraform validate` but hasn't been applied, and the Cloud Shell scripts are syntax-checked but haven't been run in Azure.
 
 **Contents:** [Architecture](#architecture) · [Address plan](#address-plan) · [What is in the repository](#what-is-in-the-repository) · [Key design decisions](#key-design-decisions) · [Security choices](#security-choices) · [How to use it](#how-to-use-it) · [Cloud Shell scripts](#cloud-shell-scripts) · [What I would change for production](#what-i-would-change-for-production)
 
@@ -77,7 +75,7 @@ One /16 per VNet, with no overlap between the VNets or with the planned on-premi
 
 ```text
 terraform/   the whole network as one Terraform configuration (azurerm provider 4.x)
-scripts/     Azure CLI scripts (PowerShell) that build the lab step by step in Cloud Shell
+scripts/     Azure CLI scripts (PowerShell), one per build step, written for Cloud Shell
 docs/        decisions.md: the design decisions and their trade-offs
 ```
 
@@ -109,7 +107,7 @@ In total the configuration defines 52 Terraform resources, counting each `for_ea
 - No VPN gateway. `GatewaySubnet` is empty, and gateway transit is off on the peerings.
 - An AKS cluster in the AKS spoke would first need more firewall rules for the outbound traffic AKS requires (for example, an application rule with the `AzureKubernetesService` FQDN tag).
 - Terraform state stays local; there is no remote backend.
-- Code comments that mention "Project 2" refer to a planned follow-up lab: migrating an on-premises application to Azure, which adds the VPN gateway. The script headers ("Project 1 - step N fast path", "the playground's Cloud Shell") refer to this lab's step-by-step guide and its sandbox subscription. Nothing in this repository depends on either.
+- Code comments that mention "Project 2" refer to a planned follow-up project: migrating an on-premises application to Azure, which adds the VPN gateway. The script headers ("Project 1 - step N fast path", "the playground's Cloud Shell") refer to a step-by-step guide and a sandbox subscription that aren't part of this repository. Nothing here depends on either.
 
 ## Key design decisions
 
@@ -215,7 +213,7 @@ Validation rules reject a bad `prefix` or a malformed `web_allowed_source` befor
 
 ## Cloud Shell scripts
 
-`scripts/` holds one PowerShell script per build step of the lab. They call the Azure CLI and are meant to be pasted into Azure Cloud Shell (PowerShell) in a short-lived sandbox subscription.
+`scripts/` holds one PowerShell script per build step. They call the Azure CLI and are meant to be pasted into Azure Cloud Shell (PowerShell) in a short-lived sandbox subscription. They haven't been run in Azure yet.
 
 - **Sandbox only.** Each script works on the first resource group that `az group list` returns, in that group's region. Use them only in a subscription that has a single resource group.
 - **Fixed names.** They create the default `contoso` names and don't read `terraform.tfvars`. In a given resource group, use either the scripts or Terraform, not both.
@@ -232,7 +230,7 @@ Validation rules reject a bad `prefix` or a malformed `web_allowed_source` befor
 | `step-09.ps1` | A storage account with public access disabled, the `privatelink.blob.core.windows.net` zone linked to the app VNet, and a blob private endpoint in `snet-pe` | Step 2 |
 | `step-10.ps1` | A Log Analytics workspace, and a diagnostic setting that sends the storage account's blob logs to it | Step 9 |
 
-Steps 1 and 8 have no script: step 1 is the address plan, done on paper, and step 8 (Bastion) is a portal walk-through that stops at validation.
+Steps 1 and 8 have no script: step 1 is the address plan, and step 8 (Bastion) is meant to be done in the portal.
 
 Where the scripts differ from the Terraform:
 
@@ -240,7 +238,7 @@ Where the scripts differ from the Terraform:
 - The scripts create no firewall and no Bastion, and `step-06.ps1` creates only the firewall's traffic public IP. The Terraform creates the firewall and Bastion with all their public IPs, including the management public IP that Firewall Basic needs.
 - `step-07.ps1` writes 10.0.0.4 as the next hop: the first usable address of `AzureFirewallSubnet`, which the firewall normally takes. The Terraform reads the firewall's real private IP instead.
 - `step-09.ps1` links the privatelink zone to the app VNet only; the Terraform links it to all three VNets.
-- `step-10.ps1` sends the storage account's blob logs, because the sandbox has no firewall; the Terraform sends the firewall's logs.
+- `step-10.ps1` sends the storage account's blob logs, because the scripts don't create a firewall; the Terraform sends the firewall's logs.
 
 ## What I would change for production
 

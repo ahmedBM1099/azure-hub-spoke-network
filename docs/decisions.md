@@ -25,7 +25,7 @@ One short record per decision: the context, the decision, the alternatives consi
 
 ## 2. Azure Firewall Basic
 
-**Context.** Outbound traffic must be filtered by destination name, one web application must be published to the internet, and blocked traffic must show up in logs. The lab runs on a small budget.
+**Context.** Outbound traffic must be filtered by destination name, one web application must be published to the internet, and blocked traffic must show up in logs. The project is meant for a small budget.
 
 **Decision.** Azure Firewall Basic in `AzureFirewallSubnet` (10.0.0.0/26), managed by a Basic firewall policy. One rule collection group holds three collections, processed in this order:
 
@@ -185,7 +185,7 @@ One address-plan map, `for_each` for every repeated resource, no modules.
 - Every repeated resource uses `for_each` over these maps or sets: VNets, subnets, peerings, ASGs, NSGs, DNS links, route tables and associations.
 - `local.tier_ingress` holds the one NSG rule that differs per tier; the other rules are written once.
 - One file per area (network, peering, security, DNS, firewall, routing, Bastion, storage, monitoring), and no modules.
-- The resource group is read with a `data` source, because the sandbox provides it.
+- The resource group is read with a `data` source, because it must already exist (sandbox subscriptions provide one).
 - Provider versions are constrained with `~>` (azurerm 4.x, random 3.6 or later in 3.x) and pinned to exact builds by the committed lock file.
 
 **Alternatives.**
@@ -193,7 +193,7 @@ One address-plan map, `for_each` for every repeated resource, no modules.
 - Modules, my own or Azure Verified Modules: useful with many environments or teams, but extra layers for one small configuration.
 - `count`: removing an item from the middle of a list shifts the indexes, so Terraform destroys and recreates the wrong resources.
 - One resource block per subnet or rule: longer, and the copies drift apart.
-- Bicep: a good fit for Azure-only work too; this lab set out to practise Terraform.
+- Bicep: a good fit for Azure-only work too; this project set out to practise Terraform.
 
 **Consequences.**
 
